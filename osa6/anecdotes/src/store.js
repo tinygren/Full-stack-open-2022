@@ -1,13 +1,5 @@
 import { create } from "zustand";
-
-const anecdotesAtStart = [
-  "If it hurts, do it more often",
-  "Adding manpower to a late software project makes it later!",
-  "The first 90 percent of the code accounts for the first 90 percent of the development time...The remaining 10 percent of the code accounts for the other 90 percent of the development time.",
-  "Any fool can write code that a computer can understand. Good programmers write code that humans can understand.",
-  "Premature optimization is the root of all evil.",
-  "Debugging is twice as hard as writing the code in the first place. Therefore, if you write the code as cleverly as possible, you are, by definition, not smart enough to debug it.",
-];
+import anecdoteService from "./services/anecdotes";
 
 const getId = () => (100000 * Math.random()).toFixed(0);
 
@@ -17,9 +9,27 @@ const asObject = (anecdote) => ({
   votes: 0,
 });
 
+async function updateAnecdote(id, updatedAnecdote) {
+  try {
+    const updated = await anecdoteService.update(id, updatedAnecdote);
+    return updated;
+  } catch (error) {
+    console.error("Failed to update anecdote:", error);
+    throw error;
+  }
+}
+async function deleteAnecdote(id) {
+  try {
+    await anecdoteService.deleteAnecdote(id);
+  } catch (error) {
+    console.error("Failed to delete anecdote:", error);
+    throw error;
+  }
+}
+
 const useAnecdoteStore = create((set) => ({
   filter: "",
-  anecdotes: anecdotesAtStart.map(asObject),
+  anecdotes: [],
   actions: {
     vote: (id) =>
       set((state) => {
@@ -30,25 +40,41 @@ const useAnecdoteStore = create((set) => ({
           ...anecdoteToVote,
           votes: anecdoteToVote.votes + 1,
         };
+        updateAnecdote(id, votedAnecdote);
         return {
           anecdotes: state.anecdotes.map((anecdote) =>
             anecdote.id === id ? votedAnecdote : anecdote,
           ),
         };
       }),
-    addAnecdote: (content) =>
-      set((state) => {
-        const newAnecdote = asObject(content);
-        return {
-          anecdotes: [...state.anecdotes, newAnecdote],
-        };
-      }),
+    addAnecdote: async (content) => {
+      const newAnecdote = asObject(content);
+      const createdAnecdote = await anecdoteService.createNew(newAnecdote);
+      set((state) => ({
+        anecdotes: [...state.anecdotes, createdAnecdote],
+      }));
+    },
+    deleteAnecdote: async (id) => {
+      await deleteAnecdote(id);
+      set((state) => ({
+        anecdotes: state.anecdotes.filter((anecdote) => anecdote.id !== id),
+      }));
+    },
+
     setFilter: (filterValue) =>
       set(() => {
         return {
           filter: filterValue,
         };
       }),
+    initialize: async () => {
+      try {
+        const anecdotes = await anecdoteService.getAll();
+        set({ anecdotes });
+      } catch (error) {
+        console.error("Failed to fetch anecdotes:", error);
+      }
+    },
   },
 }));
 

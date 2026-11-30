@@ -13,7 +13,11 @@ const Filter = () => {
     // the value of the input field is in event.target.value
   };
   const style = {
+    marginTop: 20,
     marginBottom: 10,
+    backgroundColor: "lightgrey",
+    padding: 10,
+    borderRadius: 5,
   };
 
   return (

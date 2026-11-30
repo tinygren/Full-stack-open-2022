@@ -1,14 +1,15 @@
 import { useAnecdoteActions } from "../store";
 
-const AnecdoteForm = () => {
+const AnecdoteForm = ({ onNotify }) => {
   const { addAnecdote } = useAnecdoteActions(); // Destructuring the addAnecdote function from the actions object
-  const add = (event) => {
+  const add = async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
-    const input = form.elements.namedItem("new"); // Accessing the input element by its name attribute
+    const input = form.elements.namedItem("anecdote");
     const content = input.value;
-    console.log("new anecdote", content);
-    addAnecdote(content);
+
+    await addAnecdote(content);
+    onNotify(`added '${content}'`);
     input.value = "";
   };
 
@@ -16,7 +17,7 @@ const AnecdoteForm = () => {
     <div>
       <form onSubmit={add}>
         <div>
-          <input name="new" data-testid="new" />
+          <input name="anecdote" data-testid="new" />
         </div>
         <button type="submit">create</button>
       </form>
